@@ -1,97 +1,81 @@
-# ESE 5971 — St. Louis Real Estate Project
+# ESE 5971 — St. Louis Residential Assessed-Value Screening
 
-## Project Overview
+## Final project objective
 
-This project aims to help real estate developers and investors identify residential properties in the City of St. Louis that may be worth further investigation.
+This repository evaluates whether historical City of St. Louis parcel assessment records can prioritize a fixed-budget queue for **human verification** of eligible residential parcels. The target is one-year log change in **administrative assessed value**:
 
-The project uses historical property assessment data from 2017 to 2025 to predict one-year changes in assessed property values and support preliminary property screening rather than final investment decisions.
+```python
+log(ASMTTOTAL[t + 1] / ASMTTOTAL[t])
+```
 
-## Data Source
+It is not market appreciation, a sale-price return, or an investment recommendation. The intended generalization is future screening of already-known parcels; the workflow does not establish performance on previously unseen properties.
+
+## Repository structure
+
+```text
+Milestone3_final_executed.ipynb   Final integrated technical report and executable analysis
+Milestone2.ipynb                  Earlier milestone notebook
+requirements.txt                  Python dependencies
+final_outputs/                    Saved tables, figures, uncertainty intervals, and manifest
+```
+
+The principal final outputs are:
+
+- `eligibility_flow_by_year.csv`: yearly cohort accounting.
+- `final_holdout_prediction_results.csv`: 2024–2025 prediction metrics.
+- `final_holdout_ranking_results.csv`: equal-budget top-5% screening metrics.
+- `budget_sensitivity.csv`: ranking lift for 1%–15% budgets and earlier periods.
+- `final_holdout_mae_property_bootstrap_ci.csv` and `final_holdout_ranking_property_bootstrap_ci.csv`: seeded preliminary intervals.
+- `worked_parcel_example.csv`: traceable verification example; not a purchase recommendation.
+- `figure_1_reassessment_cycle.png` through `figure_4_budget_sensitivity.png`: report figures.
+- `reproducibility_manifest.json`: versions, seed, split, holdout status, and decision conventions.
+
+## Data source and acquisition
 
 The project uses annual parcel datasets (PAR2017–PAR2025) from the City of St. Louis Open Data website.
 
 **Source:** [City of St. Louis Open Data](https://www.stlouis-mo.gov/data/datasets/distribution.cfm?id=189)
 
-The original CSV files are not included in this repository.
+The original CSV files are not included in this repository. Do not commit them if redistribution is not permitted.
 
-## Milestone 2 — Initial Analysis
+Download PAR2017–PAR2025 from the [City of St. Louis Open Data parcel dataset](https://www.stlouis-mo.gov/data/datasets/distribution.cfm?id=189), then place them in:
 
-Milestone 2 established the initial analytical framework, including:
-
-- Property matching across years using `HANDLE`
-- Data cleaning and missing-value analysis
-- One-year log appreciation target construction
-- Chronological train-validation-test split
-- Mean baseline and linear regression
-
-The initial results showed limited predictive performance, with only a small improvement from linear regression.
-
-## Milestone 3 — Updated Analysis
-
-Milestone 3 focuses on addressing the limitations identified in Milestone 2.
-
-The main improvements include:
-
-- Restricting the dataset to eligible non-vacant residential properties
-- Investigating the two-year reassessment cycle
-- Examining unusual assessed-value changes and within-property dependence
-- Introducing additional baseline models, including a cycle-aware historical baseline
-- Evaluating models using rolling-origin validation
-- Testing property-ranking performance using a limited screening budget
-- Generating a preliminary residential property-screening list
-
-### Main Findings
-
-The analysis identified a clear two-year reassessment pattern. Assessed values changed more frequently in odd target years, while most properties remained unchanged in even target years.
-
-The zero-change baseline performed best in non-reassessment years, while linear regression provided limited improvement during reassessment years.
-
-Historical ranking sometimes outperformed linear regression in identifying high-appreciation properties, but its performance was not consistent across years.
-
-These findings suggest that the assessment cycle plays an important role in prediction performance and that the current models are more appropriate for preliminary screening than final investment decisions.
-
-## Prediction Target
-
-The project continues to predict one-year log changes in recorded assessed property values:
-
-```python
-Log_Appreciation = log(Next_ASMTTOTAL / ASMTTOTAL)
+```text
+Parcels-CSV-2017-2025/PAR2017.csv
+...
+Parcels-CSV-2017-2025/PAR2025.csv
 ```
 
-The two-year reassessment cycle is considered in the analysis, but the prediction horizon remains one year.
+## Processing and final analysis
 
-## How to Run
+The notebook matches annual records by `HANDLE`, restricts the analysis to eligible residential observations with valid positive assessed values and next-year matches, and fits imputers/encoders inside chronological training partitions. It reports the eligibility flow rather than treating the matched cohort as every residential parcel.
 
-1. Download the annual parcel CSV files (2017–2025) from the [official data source](https://www.stlouis-mo.gov/data/datasets/distribution.cfm?id=189).
+The final workflow includes:
 
-2. Create a folder named `Parcels-CSV-2017-2025` in the notebook's working directory.
+- residential eligibility and yearly cohort-flow accounting;
+- assessment-cycle and repeated-property diagnostics;
+- zero-change, mean, linear, Ridge, last-observed-change, and cycle-aware historical baselines;
+- rolling-origin validation and a one-time 2024–2025 final holdout;
+- equal-budget Precision@K/lift evaluation, 1%–15% budget sensitivity, and preliminary bootstrap intervals;
+- a Consider/Review/Defer verification prototype and worked parcel example.
 
-3. Ensure the folder contains all CSV files from `PAR2017.csv` through `PAR2025.csv`.
+## Main findings and responsible use
 
-4. Install the required Python packages using `requirements.txt`, if available:
+On the 2024–2025 holdout, the cycle-aware historical baseline has MAE 0.1482, compared with 0.1644 for linear regression and 0.1645 for Ridge. At a 5% screening budget, historical ranking has precision 0.1449 and lift 1.449 versus random screening; linear regression has lift 0.538. The historical advantage varies by period and budget. The defensible use is cautious prioritization for source-record verification with Consider/Review/Defer escalation. The workflow must not be interpreted as a market-appreciation predictor or a purchase policy.
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+## Environment and execution
 
-5. Open either notebook in Jupyter Notebook or VS Code:
-   - `Milestone2.ipynb`
-   - `Milestone3.ipynb`
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+jupyter notebook Milestone3_final_executed.ipynb
+```
 
-6. Run the notebook cells in order.
+Run cells from top to bottom. The final analysis uses development observations through 2023, selects Ridge alpha from `{0.1, 1, 10}` on earlier rolling-origin folds, and evaluates 2024–2025 once after workflow choices were frozen. Because the 2024 target distribution was inspected descriptively, the final holdout is not claimed to be completely untouched. The bootstrap uses seed `5971` and 300 property-level draws; it does not account for residual spatial dependence because WARD is unavailable in the 2024 schema.
 
-**Note:** If a notebook is stored in a subfolder, ensure that its relative data path points to the correct CSV directory.
+The notebook regenerates the eligibility counts, rolling evaluation, model and ranking metrics, budget sensitivity, verification example, figures, and `final_outputs/reproducibility_manifest.json`. Saved outputs are included so the report can be reviewed without immediate access to the source data.
 
-## Limitations
+## Version and reproducibility note
 
-The project predicts changes in recorded assessed property values rather than actual market prices or investment returns.
-
-The results may be affected by:
-
-- Property assessment and reassessment practices
-- Missing or invalid property records
-- Geographic dependence between properties
-- Differences in model performance across years
-- Unverified historical data availability
-
-Property rankings require additional verification before supporting real estate investment decisions.
+The submitted working snapshot is dated `2026-12-11`. The current repository `HEAD` is recorded by Git locally; before submission, create an exact commit or versioned ZIP and put that identifier in the Canvas submission comments. The notebook contains the feedback-response matrix, assumptions, remaining risks, data-source reference, and AI-use statement required by the final-project instructions.
