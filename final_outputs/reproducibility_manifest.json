@@ -11,5 +11,10 @@
   "development_years": "2017-2023",
   "final_holdout_period": "2024-2025",
   "bootstrap_unit": "property row (2024 WARD unavailable)",
-  "bootstrap_draws": 300
+  "bootstrap_draws": 300,
+  "target_definition": "one-year log change in administrative assessed value",
+  "intended_use": "prioritize human verification of eligible residential parcels",
+  "holdout_status": "evaluated once after workflow freeze; target distribution previously inspected descriptively",
+  "ranking_tie_rule": "stable descending sort; original row order breaks boundary ties",
+  "empty_selection_rule": "return explicit empty-selection record; no silent division by zero"
 }
